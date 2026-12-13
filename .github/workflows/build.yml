@@ -10,8 +10,14 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Build APK
-        run: chmod +x gradlew || true; ./gradlew assembleDebug || gradle assembleDebug
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Build APK con Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.7
+      - name: Compilar
+        run: gradle assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
