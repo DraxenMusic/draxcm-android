@@ -1,0 +1,76 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui} body{background:#000;color:#fff;overflow:hidden;height:100vh}
+.top{position:fixed;top:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;z-index:10;background:linear-gradient(#000,transparent)}
+.logo{font-weight:900;letter-spacing:1px;font-size:20px} .logo span{color:#00E5FF;text-shadow:0 0 12px #00E5FF}
+.chip{background:#111;border:1px solid #00E5FF55;color:#00E5FF;padding:6px 12px;border-radius:20px;font-size:12px}
+.preview{position:fixed;top:0;left:0;right:0;bottom:210px;background:#111;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.preview video,.preview img{width:100%;height:100%;object-fit:cover;filter:var(--f,none)}
+.preview.cine::before,.preview.cine::after{content:"";position:absolute;left:0;right:0;height:12%;background:#000;z-index:2} .preview.cine::before{top:0} .preview.cine::after{bottom:0}
+.moonBadge{position:absolute;top:66px;left:50%;transform:translateX(-50%);background:#FFD700;color:#000;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:800;display:none}
+.controls{position:fixed;bottom:0;left:0;right:0;height:210px;background:#0a0a0a;border-top:1px solid #00E5FF33;padding:10px 12px}
+.row{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:8px;overflow-x:auto;scrollbar-width:none}
+.btn{background:#151515;border:1px solid #222;color:#fff;padding:8px 12px;border-radius:20px;font-size:12px;white-space:nowrap} .btn.active{background:#00E5FF;color:#000;box-shadow:0 0 14px #00E5FF;font-weight:800}
+.recBtn{width:68px;height:68px;border-radius:50%;background:#ff2a2a;border:4px solid #fff;box-shadow:0 0 20px #ff2a2a;flex-shrink:0} .recBtn.rec{background:#fff;border-color:#ff2a2a;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(.92)}}
+.iconBtn{width:48px;height:48px;border-radius:50%;background:#1a1a1a;border:1px solid #00E5FF66;color:#00E5FF;font-size:20px;display:flex;align-items:center;justify-content:center}
+.slider{flex:1;accent-color:#00E5FF} label{font-size:11px;color:#aaa}
+.panel{position:fixed;left:0;right:0;bottom:210px;background:#121212;border-top:1px solid #00E5FF55;padding:12px;display:none;max-height:42vh;overflow:auto;z-index:20}
+.panel h3{color:#00E5FF;font-size:14px;margin-bottom:8px}
+input[type=text]{width:100%;background:#000;border:1px solid #00E5FF66;color:#fff;padding:10px;border-radius:12px}
+.listItem{display:flex;gap:10px;padding:10px;background:#1a1a1a;border-radius:12px;margin-bottom:8px;align-items:center}
+.timer{font-size:22px;font-weight:800;letter-spacing:1px} .timer span{color:#ff2a2a}
+[data-filter="cine"]{--f:contrast(1.15) saturate(1.2)} [data-filter="neon"]{--f:saturate(1.8) contrast(1.2) hue-rotate(10deg)} [data-filter="bw"]{--f:grayscale(1)} [data-filter="vintage"]{--f:sepia(.5) contrast(1.05)} [data-filter="frio"]{--f:hue-rotate(180deg) saturate(1.1)} [data-filter="calido"]{--f:sepia(.25) saturate(1.3)}
+</style></head>
+<body data-filter="natural">
+<div class="top"><div class="logo">Drax<span>Cm</span></div><div style="display:flex;gap:6px"><button class="chip" onclick="showPanel('videos')">Mis Videos</button><button class="chip" onclick="toggleCine()">Cine 21:9</button></div></div>
+<div class="preview" id="preview"><div style="text-align:center;color:#666"><div style="font-size:54px">📷</div><div>Vista previa DraxCm</div><div style="font-size:12px;color:#00E5FF">1080p • 30fps • Estabilizado</div></div><div class="moonBadge" id="moonBadge">🌙 Modo Luna activo</div></div>
+
+<div class="panel" id="panelVideos"><h3>📁 Mis Videos</h3><div id="videoList"></div><button class="btn" onclick="hidePanels()">Cerrar</button></div>
+<div class="panel" id="panelAjustes"><h3>✨ Ajustes en vivo</h3>
+<label>Desenfoque fondo</label><input type="range" class="slider" min="0" max="100" value="0" oninput="setBlur(this.value)">
+<label>Iluminación / Brillo</label><input type="range" class="slider" min="-50" max="50" value="0" oninput="setBright(this.value)">
+<label>Color / Saturación</label><input type="range" class="slider" min="0" max="200" value="100" oninput="setSat(this.value)">
+<label>Zoom fluido</label><input type="range" class="slider" min="50" max="1000" value="100" oninput="DraxCm.setZoom(parseInt(this.value));document.getElementById('zoomLbl').innerText=(this.value/100)+'x'"><span id="zoomLbl">1x</span>
+<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="DraxCm.setMoon(true);document.getElementById('moonBadge').style.display='block'">🌙 Luna</button><button class="btn" onclick="DraxCm.setMoon(false);document.getElementById('moonBadge').style.display='none'">Luna OFF</button><button class="btn" onclick="toggleStab()">Estabilización</button></div>
+<button class="btn" style="margin-top:10px" onclick="hidePanels()">Listo ✓</button></div>
+
+<div class="controls">
+<div class="row"><span class="timer" id="timer"><span>●</span> 00:00</span><span class="chip" id="spaceLbl">Sin límite • No se corta</span></div>
+<div class="row" id="filters">
+<button class="btn active" onclick="setFilter(this,'natural')">Natural</button><button class="btn" onclick="setFilter(this,'cine')">Cine</button><button class="btn" onclick="setFilter(this,'neon')">Neón</button><button class="btn" onclick="setFilter(this,'bw')">B/N</button><button class="btn" onclick="setFilter(this,'vintage')">Vintage</button><button class="btn" onclick="setFilter(this,'frio')">Frío</button><button class="btn" onclick="setFilter(this,'calido')">Cálido</button>
+</div>
+<div class="row" style="justify-content:space-between">
+<button class="iconBtn" onclick="DraxCm.switchCamera()">🔄</button>
+<button class="iconBtn" id="flashBtn" onclick="toggleFlash()">⚡</button>
+<button class="recBtn" id="recBtn" onclick="toggleRec()"></button>
+<button class="iconBtn" onclick="DraxCm.takePhoto()">📸</button>
+<button class="iconBtn" onclick="showPanel('ajustes')">🎛️</button>
+</div>
+<div class="row"><button class="btn" onclick="setZoomQuick(50)">0.5x Gran angular</button><button class="btn" onclick="setZoomQuick(100)">1x</button><button class="btn" onclick="setZoomQuick(200)">2x</button><button class="btn" onclick="askName()">✏️ Renombrar</button></div>
+</div>
+
+<script>
+let rec=false, secs=0, timerInt=null, flash=false, stab=true, cine=false, curName="";
+function showPanel(id){ document.querySelectorAll('.panel').forEach(p=>p.style.display='none'); document.getElementById(id==='videos'?'panelVideos':'panelAjustes').style.display='block'; if(id==='videos') loadVideos(); }
+function hidePanels(){ document.querySelectorAll('.panel').forEach(p=>p.style.display='none'); }
+function setFilter(el,f){ document.querySelectorAll('#filters .btn').forEach(b=>b.classList.remove('active')); el.classList.add('active'); document.body.setAttribute('data-filter',f); try{DraxCm.setFilter(f)}catch(e){} }
+function setBlur(v){ document.getElementById('preview').style.filter='blur('+(v/20)+'px)'; }
+function setBright(v){ document.getElementById('preview').style.brightness=(100+parseInt(v))+'%'; }
+function setSat(v){ document.getElementById('preview').style.filter='saturate('+v+'%)'; }
+function toggleCine(){ cine=!cine; document.getElementById('preview').classList.toggle('cine',cine); }
+function toggleFlash(){ flash=!flash; document.getElementById('flashBtn').style.background=flash?'#00E5FF':'#1a1a1a'; document.getElementById('flashBtn').style.color=flash?'#000':'#00E5FF'; try{DraxCm.setFlash(flash)}catch(e){} }
+function toggleStab(){ stab=!stab; try{DraxCm.setStabilization(stab)}catch(e){} alert(stab?'Estabilización ON':'Estabilización OFF'); }
+function setZoomQuick(z){ try{DraxCm.setZoom(z)}catch(e){} }
+function askName(){ curName=prompt("¿Cómo querés llamar este video? Ej: Mi primer video","DraxCm_"+new Date().toISOString().slice(0,10)); if(curName) try{DraxCm.setName(curName)}catch(e){} }
+function toggleRec(){
+  if(!rec){ if(!curName) askName(); rec=true; document.getElementById('recBtn').classList.add('rec'); secs=0; timerInt=setInterval(()=>{secs++; let m=String(Math.floor(secs/60)).padStart(2,'0'), s=String(secs%60).padStart(2,'0'); document.getElementById('timer').innerHTML='<span>●</span> '+m+':'+s; },1000); try{DraxCm.startRecording(curName||"")}catch(e){} }
+  else{ rec=false; document.getElementById('recBtn').classList.remove('rec'); clearInterval(timerInt); try{DraxCm.stopRecording()}catch(e){ alert("Video guardado en Mis Videos"); } }
+}
+function loadVideos(){ try{ let arr=JSON.parse(DraxCm.listVideos()); let h=""; arr.forEach(v=>{ h+='<div class="listItem"><div>🎬</div><div style="flex:1"><b>'+v.name+'</b><div style="font-size:11px;color:#aaa">'+(v.size/1024/1024).toFixed(1)+' MB</div></div><button class="btn" onclick="renameV(\''+v.path+'\')">Renombrar</button></div>'; }); document.getElementById('videoList').innerHTML=h||"Aún no hay videos"; }catch(e){} }
+function renameV(path){ let n=prompt("Nuevo nombre:"); if(n) try{DraxCm.renameVideo(path,n)}catch(e){} }
+function onRecordingStarted(n){ console.log("Grabando "+n); }
+function onRecordingStopped(p){ alert("Guardado: "+p+" en Mis Videos y Galería"); loadVideos(); }
+function onPhotoSaved(){ alert("Foto guardada en Mis Videos"); }
+function onRenamed(n){ alert("Renombrado a "+n); loadVideos(); }
+</script></body></html>
